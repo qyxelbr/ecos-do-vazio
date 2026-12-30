@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050508" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ECOS DO VAZIO</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" aria-label="Ecos do Vazio"></canvas>
+
+    <!-- HUD -->
+    <header id="hud" class="hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="stat">
+          <span class="stat-label">ECOS</span>
+          <span id="score-val" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">PROFUNDIDADE</span>
+          <span id="depth-val" class="stat-value">I</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="light-bar-wrap" title="Luz restante">
+          <div id="light-bar-fill"></div>
+        </div>
+        <div id="traits-bar" class="traits-bar"></div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Alternar som" title="Som">
+          <span id="mute-icon">♪</span>
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" aria-label="Pausar" title="Pausar">
+          ❚❚
+        </button>
+      </div>
+    </header>
+
+    <!-- Boss Health Bar -->
+    <div id="boss-hud" class="hidden" aria-live="polite">
+      <div class="boss-header">
+        <span id="boss-name" class="boss-name">O ECO SILENCIOSO</span>
+        <span id="boss-hint" class="boss-hint">Colete Selos ou use ECO perto dele</span>
+      </div>
+      <div class="boss-bar-wrap">
+        <div id="boss-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- Whisper / poetic fragment banner -->
+    <div id="whisper-banner" aria-live="polite"></div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="mobile-controls" class="hidden">
+      <div id="joystick-zone" aria-label="Controle direcional">
+        <div id="joystick-base">
+          <div id="joystick-knob"></div>
+        </div>
+      </div>
+      <button id="btn-pulse" type="button" aria-label="Emitir pulso de eco">
+        <span class="pulse-ring"></span>
+        <span class="pulse-text">ECO</span>
+      </button>
+    </div>
+
+    <!-- Title Overlay -->
+    <section id="screen-title" class="overlay visible">
+      <div class="overlay-card">
+        <p class="eyebrow">WEB &amp; MOBILE · PWA OFFLINE</p>
+        <h1 class="game-title">ECOS DO VAZIO</h1>
+        <p class="subtitle">
+          A luz se apaga devagar. Colete ecos no silêncio, enfrente guardiões do abismo e faça escolhas que moldam o que resta de você.
+        </p>
+
+        <div class="controls-hint">
+          <div><strong>Desktop:</strong> WASD / Setas para mover · <strong>Espaço</strong> para Pulso de Eco</div>
+          <div><strong>Mobile:</strong> Arraste na metade esquerda · Toque em <strong>ECO</strong> para pulsar</div>
+        </div>
+
+        <button id="btn-start" class="primary-btn" type="button">ENTRAR NO VAZIO</button>
+        <p id="title-best" class="best-record hidden"></p>
+      </div>
+    </section>
+
+    <!-- Interactive Narrative Choice Overlay -->
+    <section id="screen-choice" class="overlay">
+      <div class="overlay-card choice-card">
+        <p id="choice-eyebrow" class="eyebrow">VISÃO DO ABISMO</p>
+        <h2 id="choice-title" class="overlay-heading">ECO DISTANTE</h2>
+        <p id="choice-story" class="subtitle"></p>
+        <div id="choice-options" class="choice-options"></div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="screen-pause" class="overlay">
+      <div class="overlay-card">
+        <h2 class="overlay-heading">SILÊNCIO</h2>
+        <p class="subtitle">O tempo parou por um instante.</p>
+        <div id="pause-traits" class="pause-traits"></div>
+        <div class="btn-row">
+          <button id="btn-resume" class="primary-btn" type="button">CONTINUAR</button>
+          <button id="btn-restart-pause" class="secondary-btn" type="button">RECOMEÇAR</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="screen-gameover" class="overlay">
+      <div class="overlay-card">
+        <p class="eyebrow">A LUZ SE APAGOU</p>
+        <h2 class="overlay-heading">CONSUMIDO PELO VAZIO</h2>
+        <p id="gameover-quote" class="subtitle"></p>
+
+        <div class="summary-grid">
+          <div class="summary-item">
+            <span class="stat-label">ECOS</span>
+            <span id="final-score" class="summary-value">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="stat-label">PROFUNDIDADE</span>
+            <span id="final-depth" class="summary-value">I</span>
+          </div>
+          <div class="summary-item">
+            <span class="stat-label">CHEFES</span>
+            <span id="final-bosses" class="summary-value">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="stat-label">RECORDE</span>
+            <span id="final-best" class="summary-value">0</span>
+          </div>
+        </div>
+
+        <button id="btn-retry" class="primary-btn" type="button">TENTAR NOVAMENTE</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
