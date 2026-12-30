@@ -1,8 +1,9 @@
-const CACHE_NAME = "ecos-do-vazio-v2";
+const CACHE_NAME = "ecos-do-vazio-v3";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
+  "./store.js",
   "./audio.js",
   "./game.js",
   "./manifest.json",

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#050508" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>ECOS DO VAZIO</title>
   <link rel="manifest" href="manifest.json" />
@@ -20,10 +20,13 @@
       <div class="hud-left">
         <div class="stat">
           <span class="stat-label">ECOS</span>
-          <span id="score-val" class="stat-value">0</span>
+          <span class="stat-row">
+            <span id="score-val" class="stat-value">0</span>
+            <span id="combo-badge" class="combo-badge hidden">x2</span>
+          </span>
         </div>
         <div class="stat">
-          <span class="stat-label">PROFUNDIDADE</span>
+          <span id="biome-label" class="stat-label">CINZAS</span>
           <span id="depth-val" class="stat-value">I</span>
         </div>
       </div>
@@ -36,12 +39,12 @@
       </div>
 
       <div class="hud-right">
-        <button id="btn-mute" class="icon-btn" type="button" aria-label="Alternar som" title="Som">
-          <span id="mute-icon">♪</span>
-        </button>
-        <button id="btn-pause" class="icon-btn" type="button" aria-label="Pausar" title="Pausar">
-          ❚❚
-        </button>
+        <div class="currency-pill" title="Cinzas">
+          <span>✦</span>
+          <span id="hud-cinzas">0</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Alternar som" title="Som">♪</button>
+        <button id="btn-pause" class="icon-btn" type="button" aria-label="Pausar" title="Pausar">❚❚</button>
       </div>
     </header>
 
@@ -49,14 +52,14 @@
     <div id="boss-hud" class="hidden" aria-live="polite">
       <div class="boss-header">
         <span id="boss-name" class="boss-name">O ECO SILENCIOSO</span>
-        <span id="boss-hint" class="boss-hint">Colete Selos ou use ECO perto dele</span>
+        <span id="boss-hint" class="boss-hint">Colete Selos ou use ECO perto</span>
       </div>
       <div class="boss-bar-wrap">
         <div id="boss-bar-fill"></div>
       </div>
     </div>
 
-    <!-- Whisper / poetic fragment banner -->
+    <!-- Whisper / Toast Banner -->
     <div id="whisper-banner" aria-live="polite"></div>
 
     <!-- Mobile Touch Controls -->
@@ -67,27 +70,116 @@
         </div>
       </div>
       <button id="btn-pulse" type="button" aria-label="Emitir pulso de eco">
-        <span class="pulse-ring"></span>
         <span class="pulse-text">ECO</span>
       </button>
     </div>
 
-    <!-- Title Overlay -->
+    <!-- Title Hub Overlay -->
     <section id="screen-title" class="overlay visible">
-      <div class="overlay-card">
-        <p class="eyebrow">WEB &amp; MOBILE · PWA OFFLINE</p>
+      <div class="overlay-card hub-card">
+        <div class="hub-top">
+          <span class="eyebrow">WEB &amp; MOBILE · 60FPS</span>
+          <div class="hub-wallet">
+            <span id="vip-badge" class="vip-badge hidden">VIP 2x</span>
+            <span class="currency-pill"><span>✦</span> <span id="title-cinzas">0</span></span>
+          </div>
+        </div>
+
         <h1 class="game-title">ECOS DO VAZIO</h1>
-        <p class="subtitle">
-          A luz se apaga devagar. Colete ecos no silêncio, enfrente guardiões do abismo e faça escolhas que moldam o que resta de você.
+        <p class="subtitle compact">
+          Desça por 4 biomas, enfrente guardiões do abismo, evolua sua chama e domine o silêncio.
         </p>
 
-        <div class="controls-hint">
-          <div><strong>Desktop:</strong> WASD / Setas para mover · <strong>Espaço</strong> para Pulso de Eco</div>
-          <div><strong>Mobile:</strong> Arraste na metade esquerda · Toque em <strong>ECO</strong> para pulsar</div>
+        <!-- Chapter Select -->
+        <div class="chapter-section">
+          <span class="section-label">ESCOLHA O CAPÍTULO</span>
+          <div id="chapter-list" class="chapter-grid"></div>
         </div>
 
         <button id="btn-start" class="primary-btn" type="button">ENTRAR NO VAZIO</button>
+
+        <div class="hub-actions">
+          <button id="btn-open-store" class="secondary-btn" type="button">✦ LOJA &amp; SKINS</button>
+          <button id="btn-open-challenges" class="secondary-btn badge-host" type="button">
+            ★ DESAFIOS
+            <span id="challenges-dot" class="notif-dot hidden">0</span>
+          </button>
+        </div>
+
+        <div class="hub-footer">
+          <button id="btn-daily" class="ghost-btn" type="button">🎁 Bônus Diário (+60 ✦)</button>
+          <button id="btn-perf" class="ghost-btn" type="button">⚡ Modo: Normal</button>
+        </div>
+
         <p id="title-best" class="best-record hidden"></p>
+      </div>
+    </section>
+
+    <!-- Store Overlay -->
+    <section id="screen-store" class="overlay">
+      <div class="overlay-card modal-card">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">EVOLUÇÃO &amp; APOIO</p>
+            <h2 class="modal-title">LOJA DO VAZIO</h2>
+          </div>
+          <div class="modal-header-right">
+            <span class="currency-pill"><span>✦</span> <span id="store-cinzas">0</span></span>
+            <button id="btn-close-store" class="icon-btn" type="button" aria-label="Fechar loja">✕</button>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="upgrades" type="button">Melhorias</button>
+          <button class="tab-btn" data-tab="skins" type="button">Skins</button>
+          <button class="tab-btn" data-tab="packages" type="button">Pacotes (R$)</button>
+        </div>
+
+        <div id="store-content" class="modal-list"></div>
+      </div>
+    </section>
+
+    <!-- Checkout / Pix Modal -->
+    <section id="screen-checkout" class="overlay">
+      <div class="overlay-card">
+        <p class="eyebrow">PAGAMENTO WEB DIRETO</p>
+        <h2 id="checkout-title" class="overlay-heading">PACOTE</h2>
+        <p id="checkout-price" class="checkout-price">R$ 0,00</p>
+        <p id="checkout-desc" class="subtitle"></p>
+
+        <div class="pix-box">
+          <span class="section-label">CHAVE PIX DIRETA</span>
+          <div class="pix-row">
+            <code id="checkout-pix-key">qyxelbr@gmail.com</code>
+            <button id="btn-copy-pix" class="mini-btn" type="button">Copiar</button>
+          </div>
+          <p class="pix-note">
+            Dica para o criador: adicione seu link Stripe ou Mercado Pago em <code>store.js</code> para entrega automática.
+          </p>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-checkout-confirm" class="primary-btn" type="button">ATIVAR (MODO TESTE)</button>
+          <button id="btn-checkout-close" class="secondary-btn" type="button">VOLTAR</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Challenges Overlay -->
+    <section id="screen-challenges" class="overlay">
+      <div class="overlay-card modal-card">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">RECOMPENSAS EM CINZAS</p>
+            <h2 class="modal-title">DESAFIOS</h2>
+          </div>
+          <div class="modal-header-right">
+            <span class="currency-pill"><span>✦</span> <span id="challenges-cinzas">0</span></span>
+            <button id="btn-close-challenges" class="icon-btn" type="button" aria-label="Fechar desafios">✕</button>
+          </div>
+        </div>
+
+        <div id="challenges-list" class="modal-list"></div>
       </div>
     </section>
 
@@ -110,6 +202,7 @@
         <div class="btn-row">
           <button id="btn-resume" class="primary-btn" type="button">CONTINUAR</button>
           <button id="btn-restart-pause" class="secondary-btn" type="button">RECOMEÇAR</button>
+          <button id="btn-menu-pause" class="ghost-btn full" type="button">VOLTAR AO MENU</button>
         </div>
       </div>
     </section>
@@ -119,7 +212,7 @@
       <div class="overlay-card">
         <p class="eyebrow">A LUZ SE APAGOU</p>
         <h2 class="overlay-heading">CONSUMIDO PELO VAZIO</h2>
-        <p id="gameover-quote" class="subtitle"></p>
+        <p id="gameover-quote" class="subtitle compact"></p>
 
         <div class="summary-grid">
           <div class="summary-item">
@@ -127,12 +220,12 @@
             <span id="final-score" class="summary-value">0</span>
           </div>
           <div class="summary-item">
-            <span class="stat-label">PROFUNDIDADE</span>
-            <span id="final-depth" class="summary-value">I</span>
+            <span class="stat-label">CINZAS GANHAS</span>
+            <span id="final-cinzas" class="summary-value">+0 ✦</span>
           </div>
           <div class="summary-item">
-            <span class="stat-label">CHEFES</span>
-            <span id="final-bosses" class="summary-value">0</span>
+            <span class="stat-label">PROFUNDIDADE</span>
+            <span id="final-depth" class="summary-value">I</span>
           </div>
           <div class="summary-item">
             <span class="stat-label">RECORDE</span>
@@ -140,11 +233,19 @@
           </div>
         </div>
 
-        <button id="btn-retry" class="primary-btn" type="button">TENTAR NOVAMENTE</button>
+        <div class="btn-row">
+          <button id="btn-revive" class="revive-btn" type="button">✦ REVIVER AGORA (50 ✦)</button>
+          <button id="btn-retry" class="primary-btn" type="button">JOGAR NOVAMENTE</button>
+          <div class="hub-actions">
+            <button id="btn-gameover-store" class="secondary-btn" type="button">✦ LOJA</button>
+            <button id="btn-gameover-menu" class="secondary-btn" type="button">MENU</button>
+          </div>
+        </div>
       </div>
     </section>
   </div>
 
+  <script src="store.js"></script>
   <script src="audio.js"></script>
   <script src="game.js"></script>
   <script>

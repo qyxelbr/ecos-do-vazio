@@ -74,26 +74,60 @@ class VoidAudio {
     this.droneFilter.frequency.setTargetAtTime(bossActive ? 290 : 165 + lightRatio * 55, now, 0.45);
   }
 
-  playCollect() {
+  playCollect(combo = 1) {
     if (!this.started || this.muted || !this.ctx) return;
     const now = this.ctx.currentTime;
-    const notes = [329.63, 440, 523.25, 659.25];
-    const freq = notes[Math.floor(Math.random() * notes.length)];
+    const scale = [329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
+    const freq = scale[Math.min(scale.length - 1, Math.max(0, combo - 1))];
 
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = "sine";
     osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + 0.35);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + 0.32);
 
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.linearRampToValueAtTime(0.28, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
 
     osc.connect(gain);
     gain.connect(this.master);
     osc.start(now);
-    osc.stop(now + 0.72);
+    osc.stop(now + 0.68);
+  }
+
+  playReward() {
+    if (!this.started || this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    [523.25, 659.25, 783.99].forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + i * 0.06);
+      gain.gain.setValueAtTime(0.001, now + i * 0.06);
+      gain.gain.linearRampToValueAtTime(0.18, now + i * 0.06 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.35);
+      osc.connect(gain);
+      gain.connect(this.master);
+      osc.start(now + i * 0.06);
+      osc.stop(now + i * 0.06 + 0.38);
+    });
+  }
+
+  playRevive() {
+    if (!this.started || this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(196, now);
+    osc.frequency.exponentialRampToValueAtTime(587.33, now + 0.55);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+    osc.connect(gain);
+    gain.connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.68);
   }
 
   playPulse() {
