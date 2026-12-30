@@ -28,11 +28,13 @@
 
   const screenTitle = document.getElementById("screen-title");
   const screenStore = document.getElementById("screen-store");
-  const screenCheckout = document.getElementById("screen-checkout");
+  const screenPaymentStatus = document.getElementById("screen-payment-status");
+  const screenLegal = document.getElementById("screen-legal");
   const screenChallenges = document.getElementById("screen-challenges");
   const screenChoice = document.getElementById("screen-choice");
   const screenPause = document.getElementById("screen-pause");
   const screenGameOver = document.getElementById("screen-gameover");
+  const tutorialPill = document.getElementById("tutorial-pill");
 
   const titleCinzas = document.getElementById("title-cinzas");
   const storeCinzas = document.getElementById("store-cinzas");
@@ -46,13 +48,13 @@
   const challengesList = document.getElementById("challenges-list");
   const tabBtns = document.querySelectorAll(".tab-btn");
 
-  const checkoutTitle = document.getElementById("checkout-title");
-  const checkoutPrice = document.getElementById("checkout-price");
-  const checkoutDesc = document.getElementById("checkout-desc");
-  const checkoutPixKey = document.getElementById("checkout-pix-key");
-  const btnCopyPix = document.getElementById("btn-copy-pix");
-  const btnCheckoutConfirm = document.getElementById("btn-checkout-confirm");
-  const btnCheckoutClose = document.getElementById("btn-checkout-close");
+  const payStatusEyebrow = document.getElementById("pay-status-eyebrow");
+  const payStatusTitle = document.getElementById("pay-status-title");
+  const payStatusMsg = document.getElementById("pay-status-msg");
+  const btnPayStatusOk = document.getElementById("btn-pay-status-ok");
+  const btnLegal = document.getElementById("btn-legal");
+  const btnCloseLegal = document.getElementById("btn-close-legal");
+  const btnShare = document.getElementById("btn-share");
 
   const choiceEyebrow = document.getElementById("choice-eyebrow");
   const choiceTitle = document.getElementById("choice-title");
@@ -180,13 +182,15 @@
 
   let state = "title"; // title | playing | choice | paused | gameover
   let activeStoreTab = "upgrades";
-  let pendingCheckoutPkg = null;
   let storeReturnTarget = "title";
 
   let lastTime = 0;
   let whisperTimer = 0;
   let screenShake = 0;
+  let screenFlash = 0;
+  let flashColor = "255,220,150";
   let lastLightPct = -1;
+  let hasMovedThisRun = false;
 
   const keys = new Set();
   const joy = { active: false, id: null, originX: 0, originY: 0, dx: 0, dy: 0 };
@@ -206,6 +210,8 @@
     maxLight: 100,
     invuln: 0,
     pulseCooldown: 0,
+    shield: false,
+    frenzyTimer: 0,
     trail: []
   };
 
@@ -217,8 +223,10 @@
   let bossesDefeated = 0;
   let revivesUsed = 0;
   let elapsed = 0;
+  let powerupTimer = 11;
 
   let shards = [];
+  let powerups = [];
   let seals = [];
   let shadows = [];
   let boss = null;
@@ -444,7 +452,12 @@
         storeContent.appendChild(card);
       });
     } else {
-      Store.PAYMENT_CONFIG.packages.forEach((pkg) => {
+      const trust = document.createElement("div");
+      trust.className = "mp-trust-banner";
+      trust.textContent = "🔒 Checkout Oficial Mercado Pago · Pix na hora, Cartão ou Saldo";
+      storeContent.appendChild(trust);
+
+      Store.PACKAGES.forEach((pkg) => {
         const alreadyVip = pkg.vip && p.vip;
         const card = document.createElement("div");
         card.className = `item-card${pkg.vip ? " featured" : ""}`;
@@ -462,24 +475,32 @@
         `;
         const btn = card.querySelector("button");
         if (!alreadyVip) {
-          btn.addEventListener("click", () => openCheckout(pkg));
+          btn.addEventListener("click", () => startCheckoutFlow(pkg, btn));
         }
         storeContent.appendChild(card);
       });
     }
   }
 
-  function openCheckout(pkg) {
-    if (pkg.checkoutUrl) {
-      window.open(pkg.checkoutUrl, "_blank", "noopener");
-      return;
+  function showPaymentModal(eyebrow, title, msg, showOk = true) {
+    payStatusEyebrow.textContent = eyebrow;
+    payStatusTitle.textContent = title;
+    payStatusMsg.textContent = msg;
+    btnPayStatusOk.classList.toggle("hidden", !showOk);
+    screenPaymentStatus.classList.add("visible");
+  }
+
+  async function startCheckoutFlow(pkg, btn) {
+    try {
+      btn.disabled = true;
+      btn.textContent = "Abrindo...";
+      showPaymentModal("MERCADO PAGO", "CONECTANDO...", `Preparando checkout seguro para ${pkg.name} (${pkg.priceBRL}).`, false);
+      await Store.startMercadoPagoCheckout(pkg.id);
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = pkg.priceBRL;
+      showPaymentModal("PAGAMENTO", "NÃO FOI POSSÍVEL ABRIR", err.message || "Tente novamente em instantes.", true);
     }
-    pendingCheckoutPkg = pkg;
-    checkoutTitle.textContent = pkg.name;
-    checkoutPrice.textContent = pkg.priceBRL;
-    checkoutDesc.textContent = pkg.desc;
-    checkoutPixKey.textContent = Store.PAYMENT_CONFIG.pixKey;
-    screenCheckout.classList.add("visible");
   }
 
   function renderChallenges() {
@@ -589,6 +610,16 @@
       tries++;
     } while (Math.hypot(x - player.x, y - player.y) < 120 && tries < 14);
     shards.push({ x, y, r: 8, phase: Math.random() * Math.PI * 2, revealed: 0 });
+  }
+
+  function spawnPowerup() {
+    if (powerups.length >= 2) return;
+    const types = ["shield", "frenzy", "nova"];
+    const type = types[Math.floor(Math.random() * types.length)];
+    const pad = 70;
+    const x = pad + Math.random() * Math.max(10, width - pad * 2);
+    const y = pad + 75 + Math.random() * Math.max(10, height - pad * 2 - 75);
+    powerups.push({ type, x, y, r: 12, phase: 0, life: 13 });
   }
 
   function spawnSeal() {
@@ -803,9 +834,14 @@
     player.light = 100;
     player.invuln = 1.2;
     player.pulseCooldown = 0;
+    player.shield = false;
+    player.frenzyTimer = 0;
     player.trail = [];
+    hasMovedThisRun = false;
+    powerupTimer = 10;
 
     shards = [];
+    powerups = [];
     seals = [];
     shadows = [];
     boss = null;
@@ -833,6 +869,9 @@
     resetGame();
     Store.profile.stats.totalRuns++;
     Store.save();
+    if (window.VoidAnalytics) {
+      window.VoidAnalytics.track("level_start", { item_name: `chapter_${Store.profile.selectedChapter}` });
+    }
     state = "playing";
     screenTitle.classList.remove("visible");
     screenStore.classList.remove("visible");
@@ -841,6 +880,7 @@
     screenPause.classList.remove("visible");
     screenGameOver.classList.remove("visible");
     hud.classList.remove("hidden");
+    if (Store.profile.stats.totalRuns <= 2) tutorialPill.classList.remove("hidden");
     if (isTouchDevice) mobileControls.classList.remove("hidden");
   }
 
@@ -932,12 +972,26 @@
 
   function hurtPlayer(amount) {
     if (player.invuln > 0) return;
+    if (player.shield) {
+      player.shield = false;
+      player.invuln = 1.2;
+      screenShake = 6;
+      screenFlash = 0.25;
+      flashColor = "110,235,255";
+      audio.playPulse();
+      vibrate(25);
+      spawnPopup(player.x, player.y - 16, "ESCUDO!", "#7ceeff");
+      emitParticles(player.x, player.y, "#7ceeff", 18, 170);
+      return;
+    }
     player.light = Math.max(0, player.light - amount);
     player.invuln = 1.05;
     combo = 1;
     comboTimer = 0;
     comboBadge.classList.add("hidden");
     screenShake = 10;
+    screenFlash = 0.3;
+    flashColor = "220,50,75";
     audio.playDamage();
     vibrate(45);
     emitParticles(player.x, player.y, "#d94c5c", 20, 175);
@@ -958,10 +1012,18 @@
 
     elapsed += dt;
     if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 28);
+    if (screenFlash > 0) screenFlash = Math.max(0, screenFlash - dt * 1.4);
     if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+    if (player.frenzyTimer > 0) player.frenzyTimer = Math.max(0, player.frenzyTimer - dt);
     if (player.pulseCooldown > 0) {
       player.pulseCooldown = Math.max(0, player.pulseCooldown - dt);
       btnPulse.classList.toggle("cooldown", player.pulseCooldown > 0);
+    }
+
+    powerupTimer -= dt;
+    if (powerupTimer <= 0) {
+      powerupTimer = 14 + Math.random() * 6;
+      spawnPowerup();
     }
 
     if (comboTimer > 0) {
@@ -990,12 +1052,17 @@
     }
 
     const mag = Math.hypot(ix, iy);
+    if (mag > 0.1 && !hasMovedThisRun) {
+      hasMovedThisRun = true;
+      tutorialPill.classList.add("hidden");
+    }
     if (mag > 1) {
       ix /= mag;
       iy /= mag;
     }
 
-    const maxSpeed = 250 * mods.speedMult;
+    const frenzyBoost = player.frenzyTimer > 0 ? 1.35 : 1;
+    const maxSpeed = 250 * mods.speedMult * frenzyBoost;
     player.vx += (ix * maxSpeed - player.vx) * Math.min(1, 11 * dt);
     player.vy += (iy * maxSpeed - player.vy) * Math.min(1, 11 * dt);
 
@@ -1023,7 +1090,7 @@
     }
 
     // Shards + Magnet
-    const magnetR = mods.magnetRadius + mods.magnetBonus;
+    const magnetR = (mods.magnetRadius + mods.magnetBonus) * (player.frenzyTimer > 0 ? 2 : 1);
     for (let i = shards.length - 1; i >= 0; i--) {
       const s = shards[i];
       s.phase += dt * 3;
@@ -1081,6 +1148,52 @@
         spawnShard();
         const desiredShadows = Math.min(13, 3 + Math.floor(depth * 0.9));
         if (shadows.length < desiredShadows) spawnShadow();
+      }
+    }
+
+    // Power-up orbs
+    for (let i = powerups.length - 1; i >= 0; i--) {
+      const pu = powerups[i];
+      pu.phase += dt * 4;
+      pu.life -= dt;
+      if (pu.life <= 0) {
+        powerups.splice(i, 1);
+        continue;
+      }
+      if (Math.hypot(player.x - pu.x, player.y - pu.y) < player.radius + pu.r + 8) {
+        powerups.splice(i, 1);
+        audio.playReward();
+        vibrate(30);
+        if (pu.type === "shield") {
+          player.shield = true;
+          spawnPopup(pu.x, pu.y, "🛡 ESCUDO!", "#7ceeff");
+          emitParticles(pu.x, pu.y, "#7ceeff", 16, 150);
+        } else if (pu.type === "frenzy") {
+          player.frenzyTimer = 5.5;
+          spawnPopup(pu.x, pu.y, "⚡ FRENESI!", "#ffe066");
+          emitParticles(pu.x, pu.y, "#ffe066", 16, 160);
+        } else if (pu.type === "nova") {
+          screenFlash = 0.38;
+          flashColor = "255,215,120";
+          screenShake = 11;
+          pulses.push({ x: player.x, y: player.y, r: 16, maxR: 340, alpha: 1 });
+          let bonus = 0;
+          for (const sh of shadows) {
+            const dx = sh.x - player.x;
+            const dy = sh.y - player.y;
+            const d = Math.hypot(dx, dy) || 1;
+            if (d < 340) {
+              sh.vx = (dx / d) * 420;
+              sh.vy = (dy / d) * 420;
+              sh.stun = 2.0;
+              bonus += 2;
+            }
+          }
+          projectiles = [];
+          if (bonus > 0) addCinzas(bonus, pu.x, pu.y);
+          spawnPopup(pu.x, pu.y - 18, "☀ SUPERNOVA!", "#fff1c2");
+          emitParticles(pu.x, pu.y, "#ffcf70", 26, 220);
+        }
       }
     }
 
@@ -1289,14 +1402,27 @@
     const [sr, sg, sb] = skin.glow;
 
     if (state === "title") {
-      const t = performance.now() * 0.0015;
-      const r = 140 + Math.sin(t) * 18;
-      const grad = ctx.createRadialGradient(width / 2, height / 2, 4, width / 2, height / 2, r);
-      grad.addColorStop(0, `rgba(${sr},${sg},${sb},0.25)`);
-      grad.addColorStop(0.55, "rgba(217, 76, 92, 0.08)");
+      const t = performance.now() * 0.0014;
+      const cx = width / 2;
+      const cy = height / 2;
+      const r = 155 + Math.sin(t) * 20;
+      const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, r * 1.4);
+      grad.addColorStop(0, `rgba(${sr},${sg},${sb},0.28)`);
+      grad.addColorStop(0.5, "rgba(217, 76, 92, 0.12)");
       grad.addColorStop(1, "rgba(5, 5, 8, 0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = `rgba(${sr},${sg},${sb},0.16)`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, t, t + Math.PI * 1.3);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(217, 76, 92, 0.14)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.35, -t * 0.8, -t * 0.8 + Math.PI);
+      ctx.stroke();
       ctx.restore();
       return;
     }
@@ -1343,6 +1469,21 @@
       ctx.fillStyle = `rgba(255, 240, 210, ${vis})`;
       ctx.beginPath();
       ctx.arc(s.x, s.y, pulseR * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Power-ups
+    for (const pu of powerups) {
+      const col = pu.type === "shield" ? "#7ceeff" : pu.type === "frenzy" ? "#ffe066" : "#ff9b54";
+      const pr = pu.r + Math.sin(pu.phase) * 2.2;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(pu.x, pu.y, pr + 4, pu.phase, pu.phase + Math.PI * 1.5);
+      ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(pu.x, pu.y, pr * 0.52, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -1467,6 +1608,14 @@
     ctx.arc(player.x, player.y, visionRadius * 0.44, 0, Math.PI * 2);
     ctx.fill();
 
+    if (player.shield) {
+      ctx.strokeStyle = "rgba(124, 238, 255, 0.85)";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius + 9, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     if (skin.ring) {
       ctx.strokeStyle = `rgba(${sr},${sg},${sb},0.75)`;
       ctx.lineWidth = 1.6;
@@ -1502,7 +1651,7 @@
       ctx.globalAlpha = 1;
     }
 
-    // Darkness vignette
+    // Darkness vignette + low-light crimson heartbeat
     const darkGrad = ctx.createRadialGradient(
       player.x,
       player.y,
@@ -1516,6 +1665,18 @@
     darkGrad.addColorStop(1, "rgba(3, 3, 6, 0.92)");
     ctx.fillStyle = darkGrad;
     ctx.fillRect(0, 0, width, height);
+
+    if (lightRatio < 0.26) {
+      const pulse = (0.5 + 0.5 * Math.sin(elapsed * 8)) * (1 - lightRatio / 0.26) * 0.26;
+      ctx.strokeStyle = `rgba(225, 45, 70, ${pulse})`;
+      ctx.lineWidth = 18;
+      ctx.strokeRect(0, 0, width, height);
+    }
+
+    if (screenFlash > 0) {
+      ctx.fillStyle = `rgba(${flashColor}, ${screenFlash * 0.35})`;
+      ctx.fillRect(0, 0, width, height);
+    }
 
     ctx.restore();
   }
@@ -1677,30 +1838,36 @@
     syncWalletUI();
   });
 
-  btnCopyPix.addEventListener("click", () => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(Store.PAYMENT_CONFIG.pixKey).catch(() => {});
-    }
-    btnCopyPix.textContent = "Copiado!";
-    setTimeout(() => { btnCopyPix.textContent = "Copiar"; }, 1800);
-  });
-
-  btnCheckoutConfirm.addEventListener("click", () => {
-    if (!pendingCheckoutPkg) return;
-    audio.init();
-    Store.grantPackage(pendingCheckoutPkg.id);
-    audio.playReward();
-    vibrate([30, 30, 60]);
-    screenCheckout.classList.remove("visible");
+  btnPayStatusOk.addEventListener("click", () => {
+    screenPaymentStatus.classList.remove("visible");
     syncWalletUI();
     renderStore();
-    showWhisper(`${pendingCheckoutPkg.name} ativado!`);
-    pendingCheckoutPkg = null;
   });
 
-  btnCheckoutClose.addEventListener("click", () => {
-    screenCheckout.classList.remove("visible");
-    pendingCheckoutPkg = null;
+  btnLegal.addEventListener("click", () => {
+    screenTitle.classList.remove("visible");
+    screenLegal.classList.add("visible");
+  });
+
+  btnCloseLegal.addEventListener("click", () => {
+    screenLegal.classList.remove("visible");
+    screenTitle.classList.add("visible");
+  });
+
+  btnShare.addEventListener("click", async () => {
+    const shareText = `Cheguei na Profundidade ${toRoman(depth)} com ${score} Ecos em ECOS DO VAZIO! Consegue me superar?`;
+    const shareUrl = window.location.origin + window.location.pathname;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "ECOS DO VAZIO", text: shareText, url: shareUrl });
+        return;
+      } catch (_) {}
+    }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(`${shareText} ${shareUrl}`).catch(() => {});
+      btnShare.textContent = "✓ COPIADO!";
+      setTimeout(() => { btnShare.textContent = "↗ DESAFIAR"; }, 2000);
+    }
   });
 
   btnPause.addEventListener("click", () => {
@@ -1722,5 +1889,20 @@
   resize();
   syncWalletUI();
   renderChapters();
+
+  // Check if returning from Mercado Pago Checkout
+  Store.checkMercadoPagoReturn().then((res) => {
+    if (!res) return;
+    syncWalletUI();
+    renderChapters();
+    if (res.state === "approved") {
+      showPaymentModal("COMPRA APROVADA", "RECOMPENSA ENTREGUE!", res.message, true);
+    } else if (res.state === "pending") {
+      showPaymentModal("MERCADO PAGO", "PAGAMENTO PENDENTE", res.message, true);
+    } else if (res.state === "failure") {
+      showPaymentModal("MERCADO PAGO", "PAGAMENTO NÃO CONCLUÍDO", res.message, true);
+    }
+  });
+
   requestAnimationFrame(loop);
 })();

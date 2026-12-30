@@ -6,7 +6,13 @@
   <meta name="theme-color" content="#050508" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>ECOS DO VAZIO</title>
+  <title>ECOS DO VAZIO — Sobreviva à Escuridão (Jogue Grátis no Navegador)</title>
+  <meta name="description" content="Sobreviva ao abismo, enfrente chefes sombrios, evolua sua chama e domine 4 biomas em Ecos do Vazio. Jogue grátis instantaneamente no celular ou PC." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ECOS DO VAZIO — Você consegue sobreviver ao abismo?" />
+  <meta property="og:description" content="Jogo arcade sombrio viciante para celular e PC. Sem baixar nada — entre e sobreviva." />
+  <meta property="og:image" content="https://ecos-do-vazio-64z.pages.dev/icon.svg" />
+  <meta name="twitter:card" content="summary" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="stylesheet" href="styles.css" />
@@ -62,6 +68,11 @@
     <!-- Whisper / Toast Banner -->
     <div id="whisper-banner" aria-live="polite"></div>
 
+    <!-- Interactive First-Run Tutorial Pill -->
+    <div id="tutorial-pill" class="hidden">
+      Arraste para mover · Colete Ecos dourados · Use <strong>ECO</strong> contra sombras
+    </div>
+
     <!-- Mobile Touch Controls -->
     <div id="mobile-controls" class="hidden">
       <div id="joystick-zone" aria-label="Controle direcional">
@@ -78,7 +89,7 @@
     <section id="screen-title" class="overlay visible">
       <div class="overlay-card hub-card">
         <div class="hub-top">
-          <span class="eyebrow">WEB &amp; MOBILE · 60FPS</span>
+          <span class="eyebrow">SOBREVIVÊNCIA SOMBRIA · JOGUE AGORA</span>
           <div class="hub-wallet">
             <span id="vip-badge" class="vip-badge hidden">VIP 2x</span>
             <span class="currency-pill"><span>✦</span> <span id="title-cinzas">0</span></span>
@@ -87,7 +98,7 @@
 
         <h1 class="game-title">ECOS DO VAZIO</h1>
         <p class="subtitle compact">
-          Desça por 4 biomas, enfrente guardiões do abismo, evolua sua chama e domine o silêncio.
+          A escuridão avança a cada segundo. Colete ecos, absorva relíquias, enfrente guardiões e prove quanto tempo você aguenta no silêncio.
         </p>
 
         <!-- Chapter Select -->
@@ -96,7 +107,7 @@
           <div id="chapter-list" class="chapter-grid"></div>
         </div>
 
-        <button id="btn-start" class="primary-btn" type="button">ENTRAR NO VAZIO</button>
+        <button id="btn-start" class="primary-btn cta-pulse" type="button">▶ ENTRAR NO VAZIO</button>
 
         <div class="hub-actions">
           <button id="btn-open-store" class="secondary-btn" type="button">✦ LOJA &amp; SKINS</button>
@@ -112,6 +123,11 @@
         </div>
 
         <p id="title-best" class="best-record hidden"></p>
+        <div class="legal-footer">
+          <button id="btn-legal" class="text-link" type="button">Termos de Uso &amp; Privacidade</button>
+          <span>·</span>
+          <span>Pagamentos seguros via Mercado Pago</span>
+        </div>
       </div>
     </section>
 
@@ -120,7 +136,7 @@
       <div class="overlay-card modal-card">
         <div class="modal-header">
           <div>
-            <p class="eyebrow">EVOLUÇÃO &amp; APOIO</p>
+            <p class="eyebrow">EVOLUÇÃO &amp; PACOTES</p>
             <h2 class="modal-title">LOJA DO VAZIO</h2>
           </div>
           <div class="modal-header-right">
@@ -139,28 +155,31 @@
       </div>
     </section>
 
-    <!-- Checkout / Pix Modal -->
-    <section id="screen-checkout" class="overlay">
+    <!-- Payment Status Modal -->
+    <section id="screen-payment-status" class="overlay">
       <div class="overlay-card">
-        <p class="eyebrow">PAGAMENTO WEB DIRETO</p>
-        <h2 id="checkout-title" class="overlay-heading">PACOTE</h2>
-        <p id="checkout-price" class="checkout-price">R$ 0,00</p>
-        <p id="checkout-desc" class="subtitle"></p>
+        <p id="pay-status-eyebrow" class="eyebrow">MERCADO PAGO</p>
+        <h2 id="pay-status-title" class="overlay-heading">PROCESSANDO...</h2>
+        <p id="pay-status-msg" class="subtitle"></p>
+        <button id="btn-pay-status-ok" class="primary-btn" type="button">CONTINUAR</button>
+      </div>
+    </section>
 
-        <div class="pix-box">
-          <span class="section-label">CHAVE PIX DIRETA</span>
-          <div class="pix-row">
-            <code id="checkout-pix-key">qyxelbr@gmail.com</code>
-            <button id="btn-copy-pix" class="mini-btn" type="button">Copiar</button>
+    <!-- Legal / Privacy Modal (Google Ads, Meta & TikTok compliance) -->
+    <section id="screen-legal" class="overlay">
+      <div class="overlay-card modal-card">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">TRANSPARÊNCIA</p>
+            <h2 class="modal-title">TERMOS &amp; PRIVACIDADE</h2>
           </div>
-          <p class="pix-note">
-            Dica para o criador: adicione seu link Stripe ou Mercado Pago em <code>store.js</code> para entrega automática.
-          </p>
+          <button id="btn-close-legal" class="icon-btn" type="button" aria-label="Fechar">✕</button>
         </div>
-
-        <div class="btn-row">
-          <button id="btn-checkout-confirm" class="primary-btn" type="button">ATIVAR (MODO TESTE)</button>
-          <button id="btn-checkout-close" class="secondary-btn" type="button">VOLTAR</button>
+        <div class="legal-body">
+          <p><strong>Ecos do Vazio</strong> é um jogo web gratuito mantido pela Qyxel. Seu progresso, recordes, skins e saldo de Cinzas são armazenados localmente no navegador do seu dispositivo.</p>
+          <p><strong>Pagamentos:</strong> compras opcionais de pacotes digitais são processadas diretamente pelo <strong>Mercado Pago</strong> (Pix, Cartão de Crédito/Débito ou Saldo). Não armazenamos dados de cartão de crédito em nossos servidores.</p>
+          <p><strong>Privacidade &amp; Anúncios:</strong> podemos utilizar métricas anônimas de desempenho e conversão (Google Ads, Meta e TikTok) para melhorar a experiência do jogo.</p>
+          <p><strong>Suporte:</strong> dúvidas ou suporte sobre compras podem ser enviados para <strong>qyxelbr@gmail.com</strong>.</p>
         </div>
       </div>
     </section>
@@ -235,16 +254,18 @@
 
         <div class="btn-row">
           <button id="btn-revive" class="revive-btn" type="button">✦ REVIVER AGORA (50 ✦)</button>
-          <button id="btn-retry" class="primary-btn" type="button">JOGAR NOVAMENTE</button>
+          <button id="btn-retry" class="primary-btn" type="button">▶ JOGAR NOVAMENTE</button>
           <div class="hub-actions">
             <button id="btn-gameover-store" class="secondary-btn" type="button">✦ LOJA</button>
-            <button id="btn-gameover-menu" class="secondary-btn" type="button">MENU</button>
+            <button id="btn-share" class="secondary-btn" type="button">↗ DESAFIAR</button>
           </div>
+          <button id="btn-gameover-menu" class="ghost-btn full" type="button">VOLTAR AO MENU</button>
         </div>
       </div>
     </section>
   </div>
 
+  <script src="analytics.js"></script>
   <script src="store.js"></script>
   <script src="audio.js"></script>
   <script src="game.js"></script>

@@ -533,10 +533,75 @@ body {
 }
 
 .primary-btn {
-  border: 1px solid rgba(217, 76, 92, 0.65);
-  background: linear-gradient(135deg, #a62b3d, #d94c5c);
+  border: 1px solid rgba(255, 115, 132, 0.72);
+  background: linear-gradient(135deg, #9d1e35, #e2435b);
   color: #fff;
-  box-shadow: 0 8px 26px rgba(217, 76, 92, 0.28);
+  box-shadow: 0 8px 28px rgba(226, 67, 91, 0.36);
+}
+
+.cta-pulse {
+  animation: ctaGlow 2.4s ease-in-out infinite;
+}
+
+@keyframes ctaGlow {
+  0%, 100% { box-shadow: 0 8px 26px rgba(226, 67, 91, 0.34); }
+  50% { box-shadow: 0 8px 36px rgba(242, 201, 138, 0.45); }
+}
+
+#tutorial-pill {
+  position: absolute;
+  bottom: max(145px, calc(env(safe-area-inset-bottom) + 125px));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(12, 10, 20, 0.85);
+  border: 1px solid rgba(242, 201, 138, 0.4);
+  color: #fff2dc;
+  font-size: 12px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.legal-footer {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.text-link {
+  background: none;
+  border: none;
+  color: #b7b0c8;
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.legal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #c5bfd4;
+}
+
+.mp-trust-banner {
+  font-size: 11.5px;
+  color: #9be7b5;
+  background: rgba(74, 222, 128, 0.08);
+  border: 1px solid rgba(74, 222, 128, 0.28);
+  border-radius: 10px;
+  padding: 9px 12px;
+  text-align: center;
 }
 
 .revive-btn {

@@ -1,8 +1,9 @@
-const CACHE_NAME = "ecos-do-vazio-v4";
+const CACHE_NAME = "ecos-do-vazio-v5";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
+  "./analytics.js",
   "./store.js",
   "./audio.js",
   "./game.js",
@@ -27,6 +28,8 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (url.pathname.startsWith("/api/")) return; // Never cache payment API
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request))
   );
