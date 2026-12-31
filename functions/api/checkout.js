@@ -1,6 +1,11 @@
 // Cloudflare Pages Function: POST /api/checkout
 // Creates a real Mercado Pago Checkout Pro preference (Pix, Cartão, Saldo MP)
 const PACKAGES = {
+  pack_impulse: {
+    title: "Ecos do Vazio — Kit Sobrevivência Relâmpago (250 ✦ + Escudo)",
+    description: "Oferta relâmpago: 250 Cinzas imediatas + Escudo de Brasa na próxima descida.",
+    unit_price: 2.9
+  },
   pack_small: {
     title: "Ecos do Vazio — Punhado de Cinzas (350 ✦)",
     description: "350 Cinzas imediatas para melhorias e skins em Ecos do Vazio.",
@@ -63,6 +68,7 @@ export async function onRequestPost({ request, env }) {
       ],
       external_reference: pkgId,
       statement_descriptor: "ECOS DO VAZIO",
+      notification_url: `${origin}/api/webhook`,
       back_urls: {
         success: `${origin}/?mp_status=approved&pkg=${encodeURIComponent(pkgId)}`,
         pending: `${origin}/?mp_status=pending&pkg=${encodeURIComponent(pkgId)}`,
@@ -93,7 +99,7 @@ export async function onRequestPost({ request, env }) {
       init_point: mpData.init_point,
       preference_id: mpData.id
     });
-  } catch (err) {
+  } catch (_) {
     return json({ error: "Erro interno ao criar checkout." }, 500);
   }
 }

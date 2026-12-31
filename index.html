@@ -109,8 +109,9 @@
 
         <button id="btn-start" class="primary-btn cta-pulse" type="button">▶ ENTRAR NO VAZIO</button>
 
-        <div class="hub-actions">
-          <button id="btn-open-store" class="secondary-btn" type="button">✦ LOJA &amp; SKINS</button>
+        <div class="hub-actions three-col">
+          <button id="btn-open-store" class="secondary-btn" type="button">✦ LOJA</button>
+          <button id="btn-open-ranking" class="secondary-btn" type="button">🏆 RANKING</button>
           <button id="btn-open-challenges" class="secondary-btn badge-host" type="button">
             ★ DESAFIOS
             <span id="challenges-dot" class="notif-dot hidden">0</span>
@@ -184,6 +185,31 @@
       </div>
     </section>
 
+    <!-- Ranking Overlay -->
+    <section id="screen-ranking" class="overlay">
+      <div class="overlay-card modal-card">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">COMPETIÇÃO GLOBAL</p>
+            <h2 class="modal-title">TOP DO ABISMO</h2>
+          </div>
+          <button id="btn-close-ranking" class="icon-btn" type="button" aria-label="Fechar ranking">✕</button>
+        </div>
+
+        <div class="nick-bar">
+          <input id="input-nick" type="text" maxlength="14" placeholder="Seu apelido no ranking..." aria-label="Seu apelido" />
+          <button id="btn-save-nick" class="mini-btn" type="button">Salvar</button>
+        </div>
+
+        <div class="tabs two-col" role="tablist">
+          <button class="rank-tab-btn active" data-ranktab="daily" type="button">Hoje</button>
+          <button class="rank-tab-btn" data-ranktab="allTime" type="button">Geral</button>
+        </div>
+
+        <div id="ranking-list" class="modal-list"></div>
+      </div>
+    </section>
+
     <!-- Challenges Overlay -->
     <section id="screen-challenges" class="overlay">
       <div class="overlay-card modal-card">
@@ -252,12 +278,22 @@
           </div>
         </div>
 
+        <!-- Impulse Offer (R$ 2,90 Pix) -->
+        <button id="btn-impulse-offer" class="impulse-card hidden" type="button">
+          <div class="impulse-left">
+            <span class="impulse-tag">⚡ OFERTA RELÂMPAGO · PIX</span>
+            <span class="impulse-title">Kit Sobrevivência: +250 ✦ + Escudo</span>
+          </div>
+          <span class="impulse-price">R$ 2,90</span>
+        </button>
+
         <div class="btn-row">
           <button id="btn-revive" class="revive-btn" type="button">✦ REVIVER AGORA (50 ✦)</button>
           <button id="btn-retry" class="primary-btn" type="button">▶ JOGAR NOVAMENTE</button>
-          <div class="hub-actions">
+          <div class="hub-actions three-col">
             <button id="btn-gameover-store" class="secondary-btn" type="button">✦ LOJA</button>
-            <button id="btn-share" class="secondary-btn" type="button">↗ DESAFIAR</button>
+            <button id="btn-gameover-ranking" class="secondary-btn" type="button">🏆 TOP</button>
+            <button id="btn-share" class="secondary-btn" type="button">↗ SHARE</button>
           </div>
           <button id="btn-gameover-menu" class="ghost-btn full" type="button">VOLTAR AO MENU</button>
         </div>

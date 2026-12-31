@@ -28,6 +28,7 @@
 
   const screenTitle = document.getElementById("screen-title");
   const screenStore = document.getElementById("screen-store");
+  const screenRanking = document.getElementById("screen-ranking");
   const screenPaymentStatus = document.getElementById("screen-payment-status");
   const screenLegal = document.getElementById("screen-legal");
   const screenChallenges = document.getElementById("screen-challenges");
@@ -46,6 +47,10 @@
 
   const storeContent = document.getElementById("store-content");
   const challengesList = document.getElementById("challenges-list");
+  const rankingList = document.getElementById("ranking-list");
+  const inputNick = document.getElementById("input-nick");
+  const btnSaveNick = document.getElementById("btn-save-nick");
+  const rankTabBtns = document.querySelectorAll(".rank-tab-btn");
   const tabBtns = document.querySelectorAll(".tab-btn");
 
   const payStatusEyebrow = document.getElementById("pay-status-eyebrow");
@@ -55,6 +60,10 @@
   const btnLegal = document.getElementById("btn-legal");
   const btnCloseLegal = document.getElementById("btn-close-legal");
   const btnShare = document.getElementById("btn-share");
+  const btnOpenRanking = document.getElementById("btn-open-ranking");
+  const btnCloseRanking = document.getElementById("btn-close-ranking");
+  const btnGameOverRanking = document.getElementById("btn-gameover-ranking");
+  const btnImpulseOffer = document.getElementById("btn-impulse-offer");
 
   const choiceEyebrow = document.getElementById("choice-eyebrow");
   const choiceTitle = document.getElementById("choice-title");
@@ -182,6 +191,9 @@
 
   let state = "title"; // title | playing | choice | paused | gameover
   let activeStoreTab = "upgrades";
+  let activeRankTab = "daily";
+  let cachedLeaderboard = { daily: [], allTime: [] };
+  let rankingReturnTarget = "title";
   let storeReturnTarget = "title";
 
   let lastTime = 0;
@@ -479,6 +491,72 @@
         }
         storeContent.appendChild(card);
       });
+
+      // Payment recovery box (Webhook + KV guarantee if player closed tab during Pix)
+      const rec = document.createElement("div");
+      rec.className = "recover-box";
+      rec.innerHTML = `
+        <span class="recover-label">Pagou no Pix e fechou a aba? Resgate pelo nº do pagamento Mercado Pago:</span>
+        <div class="recover-row">
+          <input id="input-recover-id" type="text" inputmode="numeric" placeholder="Ex: 1234567890" />
+          <button id="btn-recover-pay" class="mini-btn" type="button">Resgatar</button>
+        </div>
+      `;
+      rec.querySelector("#btn-recover-pay").addEventListener("click", async () => {
+        const val = rec.querySelector("#input-recover-id").value;
+        try {
+          showPaymentModal("MERCADO PAGO", "VERIFICANDO...", "Consultando seu pagamento...", false);
+          const r = await Store.verifyPaymentById(val);
+          syncWalletUI();
+          renderStore();
+          showPaymentModal("MERCADO PAGO", r.state === "approved" ? "ENTREGUE!" : "STATUS", r.message, true);
+        } catch (err) {
+          showPaymentModal("MERCADO PAGO", "NÃO ENCONTRADO", err.message, true);
+        }
+      });
+      storeContent.appendChild(rec);
+    }
+  }
+
+  function renderLeaderboardList() {
+    const list = cachedLeaderboard[activeRankTab] || [];
+    rankingList.innerHTML = "";
+    if (list.length === 0) {
+      rankingList.innerHTML = '<p class="subtitle" style="text-align:center;margin:16px 0;">Nenhum recorde registrado ainda. Seja o 1º do ranking!</p>';
+      return;
+    }
+    list.forEach((item, idx) => {
+      const row = document.createElement("div");
+      row.className = `rank-row${idx < 3 ? " top3" : ""}`;
+      const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+      row.innerHTML = `
+        <span class="rank-pos">${medal}</span>
+        <span class="rank-name">${item.vip ? "👑 " : ""}${item.name}</span>
+        <span class="rank-score">${item.score} Ecos · ${toRoman(item.depth)}</span>
+      `;
+      rankingList.appendChild(row);
+    });
+  }
+
+  async function openRanking(from = "title") {
+    rankingReturnTarget = from;
+    screenTitle.classList.remove("visible");
+    screenGameOver.classList.remove("visible");
+    inputNick.value = Store.profile.playerName || "";
+    rankingList.innerHTML = '<p class="subtitle" style="text-align:center;margin:16px 0;">Carregando ranking global...</p>';
+    screenRanking.classList.add("visible");
+    try {
+      cachedLeaderboard = await Store.fetchLeaderboard();
+    } catch (_) {}
+    renderLeaderboardList();
+  }
+
+  function closeRanking() {
+    screenRanking.classList.remove("visible");
+    if (rankingReturnTarget === "gameover") {
+      screenGameOver.classList.add("visible");
+    } else {
+      screenTitle.classList.add("visible");
     }
   }
 
@@ -834,7 +912,13 @@
     player.light = 100;
     player.invuln = 1.2;
     player.pulseCooldown = 0;
-    player.shield = false;
+    if (p.bonusShields > 0) {
+      p.bonusShields--;
+      Store.save();
+      player.shield = true;
+    } else {
+      player.shield = false;
+    }
     player.frenzyTimer = 0;
     player.trail = [];
     hasMovedThisRun = false;
@@ -960,6 +1044,14 @@
     finalDepth.textContent = toRoman(depth);
     finalBest.textContent = String(st.bestScore);
     gameoverQuote.textContent = GAMEOVER_QUOTES[Math.floor(Math.random() * GAMEOVER_QUOTES.length)];
+
+    // Show R$ 2,90 impulse offer when player had an engaging run
+    btnImpulseOffer.classList.toggle("hidden", score < 2);
+
+    // Submit score to Global & Daily Leaderboard in background
+    if (score > 0) {
+      Store.submitLeaderboard(score, depth).catch(() => {});
+    }
 
     updateReviveButton();
     hud.classList.add("hidden");
@@ -1794,8 +1886,39 @@
   btnMenuPause.addEventListener("click", returnToMenu);
   btnGameOverMenu.addEventListener("click", returnToMenu);
   btnGameOverStore.addEventListener("click", () => openStore("gameover"));
+  btnGameOverRanking.addEventListener("click", () => openRanking("gameover"));
   btnOpenStore.addEventListener("click", () => openStore("title"));
+  btnOpenRanking.addEventListener("click", () => openRanking("title"));
+  btnCloseRanking.addEventListener("click", closeRanking);
   btnCloseStore.addEventListener("click", closeStore);
+
+  btnImpulseOffer.addEventListener("click", () => {
+    startCheckoutFlow(Store.IMPULSE_PACKAGE, btnImpulseOffer);
+  });
+
+  btnSaveNick.addEventListener("click", async () => {
+    const clean = inputNick.value.trim().slice(0, 14);
+    Store.profile.playerName = clean;
+    Store.save();
+    btnSaveNick.textContent = "Salvo!";
+    if (Store.profile.stats.bestScore > 0) {
+      const updated = await Store.submitLeaderboard(Store.profile.stats.bestScore, Store.profile.stats.maxDepth).catch(() => null);
+      if (updated) {
+        cachedLeaderboard = { daily: updated.daily || [], allTime: updated.allTime || [] };
+        renderLeaderboardList();
+      }
+    }
+    setTimeout(() => { btnSaveNick.textContent = "Salvar"; }, 1600);
+  });
+
+  rankTabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      rankTabBtns.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeRankTab = btn.dataset.ranktab;
+      renderLeaderboardList();
+    });
+  });
 
   tabBtns.forEach((btn) => {
     btn.addEventListener("click", () => {

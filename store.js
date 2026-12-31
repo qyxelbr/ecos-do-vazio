@@ -2,6 +2,18 @@
 (() => {
   const PROFILE_KEY = "ecos_do_vazio_profile_v3";
 
+  const IMPULSE_PACKAGE = {
+    id: "pack_impulse",
+    name: "Kit Sobrevivência",
+    priceBRL: "R$ 2,90",
+    priceNum: 2.9,
+    badge: "OFERTA RELÂMPAGO",
+    desc: "+250 Cinzas imediatas + Escudo de Brasa ativado na próxima partida.",
+    cinzas: 250,
+    bonusShield: 1,
+    vip: false
+  };
+
   const PACKAGES = [
     {
       id: "pack_small",
@@ -73,7 +85,9 @@
 
   function defaultProfile() {
     return {
+      playerName: "",
       cinzas: 0,
+      bonusShields: 0,
       vip: false,
       selectedChapter: 1,
       selectedSkin: "classic",
@@ -202,12 +216,13 @@
   }
 
   function grantPackage(pkgId, paymentId = null) {
-    const pkg = PACKAGES.find((p) => p.id === pkgId);
+    const pkg = pkgId === IMPULSE_PACKAGE.id ? IMPULSE_PACKAGE : PACKAGES.find((p) => p.id === pkgId);
     if (!pkg) return null;
     if (paymentId && profile.redeemedPayments.includes(paymentId)) {
       return { alreadyRedeemed: true, pkg };
     }
     profile.cinzas += pkg.cinzas;
+    if (pkg.bonusShield) profile.bonusShields = (profile.bonusShields || 0) + pkg.bonusShield;
     if (pkg.vip) profile.vip = true;
     if (pkg.unlockSkin && !profile.ownedSkins.includes(pkg.unlockSkin)) {
       profile.ownedSkins.push(pkg.unlockSkin);
@@ -218,7 +233,7 @@
   }
 
   async function startMercadoPagoCheckout(pkgId) {
-    const pkg = PACKAGES.find((p) => p.id === pkgId);
+    const pkg = pkgId === IMPULSE_PACKAGE.id ? IMPULSE_PACKAGE : PACKAGES.find((p) => p.id === pkgId);
     if (!pkg) throw new Error("Pacote inválido.");
 
     if (window.VoidAnalytics) {
@@ -290,7 +305,55 @@
     return null;
   }
 
+  async function verifyPaymentById(paymentId) {
+    const clean = String(paymentId || "").replace(/\D/g, "");
+    if (clean.length < 4) throw new Error("Digite um número de pagamento válido do Mercado Pago.");
+    const res = await fetch(`/api/verify?payment_id=${encodeURIComponent(clean)}`);
+    const data = await res.json().catch(() => ({}));
+    if (data.approved && data.packageId) {
+      const result = grantPackage(data.packageId, data.paymentId);
+      if (result?.alreadyRedeemed) {
+        return { state: "already", message: "Este pagamento já foi resgatado nesta conta." };
+      }
+      if (window.VoidAnalytics && result?.pkg) {
+        window.VoidAnalytics.track("purchase", {
+          transaction_id: data.paymentId,
+          currency: "BRL",
+          value: data.amount || result.pkg.priceNum,
+          item_name: result.pkg.name
+        });
+      }
+      return {
+        state: "approved",
+        message: `${result?.pkg?.name || "Pacote"} resgatado com sucesso!`
+      };
+    }
+    if (data.status === "pending" || data.status === "in_process") {
+      return { state: "pending", message: "Pagamento ainda em processamento no Mercado Pago." };
+    }
+    throw new Error(data.error || "Pagamento não encontrado ou ainda não aprovado.");
+  }
+
+  async function fetchLeaderboard() {
+    const res = await fetch("/api/leaderboard");
+    if (!res.ok) return { daily: [], allTime: [] };
+    return res.json();
+  }
+
+  async function submitLeaderboard(score, depth) {
+    if (score <= 0) return null;
+    const name = (profile.playerName || "Viajante").trim();
+    const res = await fetch("/api/leaderboard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, score, depth, vip: profile.vip })
+    });
+    if (!res.ok) return null;
+    return res.json();
+  }
+
   window.VoidStore = {
+    IMPULSE_PACKAGE,
     PACKAGES,
     UPGRADES,
     SKINS,
@@ -308,6 +371,9 @@
     claimDaily,
     grantPackage,
     startMercadoPagoCheckout,
-    checkMercadoPagoReturn
+    checkMercadoPagoReturn,
+    verifyPaymentById,
+    fetchLeaderboard,
+    submitLeaderboard
   };
 })();

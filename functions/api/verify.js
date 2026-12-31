@@ -1,5 +1,5 @@
 // Cloudflare Pages Function: GET /api/verify?payment_id=...
-// Verifies Mercado Pago payment status server-side before delivering digital items
+// Verifies Mercado Pago payment via KV webhook cache OR live Mercado Pago API
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -13,6 +13,7 @@ function json(data, status = 200) {
 export async function onRequestGet({ request, env }) {
   try {
     const token = env.MERCADOPAGO_ACCESS_TOKEN;
+    const kv = env.VOID_DATA;
     if (!token) {
       return json({ approved: false, error: "Configuração ausente." }, 500);
     }
@@ -23,6 +24,18 @@ export async function onRequestGet({ request, env }) {
       return json({ approved: false, error: "ID de pagamento inválido." }, 400);
     }
 
+    // 1. Check webhook-persisted KV record first (fast edge hit)
+    if (kv) {
+      const cached = await kv.get(`mp_payment:${paymentId}`);
+      if (cached) {
+        const rec = JSON.parse(cached);
+        if (rec.approved && rec.packageId) {
+          return json(rec);
+        }
+      }
+    }
+
+    // 2. Fall back to live Mercado Pago API check
     const mpRes = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
@@ -31,16 +44,21 @@ export async function onRequestGet({ request, env }) {
     }
 
     const payment = await mpRes.json();
-    const approved = payment.status === "approved";
-    const packageId = payment.external_reference || "";
-
-    return json({
-      approved,
+    const record = {
+      approved: payment.status === "approved",
       status: payment.status,
-      packageId,
+      packageId: payment.external_reference || "",
       paymentId: String(payment.id),
       amount: payment.transaction_amount || 0
-    });
+    };
+
+    if (kv && record.approved) {
+      await kv.put(`mp_payment:${paymentId}`, JSON.stringify(record), {
+        expirationTtl: 60 * 60 * 24 * 90
+      });
+    }
+
+    return json(record);
   } catch (_) {
     return json({ approved: false, error: "Erro ao verificar pagamento." }, 500);
   }
