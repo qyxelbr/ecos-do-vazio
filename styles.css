@@ -767,6 +767,23 @@ body {
   gap: 6px;
 }
 
+.install-pwa-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(157, 107, 255, 0.5);
+  background: rgba(157, 107, 255, 0.14);
+  color: #e6dbff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.install-pwa-btn:active {
+  transform: scale(0.98);
+}
+
 .revive-btn {
   border: 1px solid rgba(242, 201, 138, 0.6);
   background: linear-gradient(135deg, rgba(242, 201, 138, 0.25), rgba(217, 76, 92, 0.25));

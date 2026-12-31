@@ -64,6 +64,7 @@
   const btnCloseRanking = document.getElementById("btn-close-ranking");
   const btnGameOverRanking = document.getElementById("btn-gameover-ranking");
   const btnImpulseOffer = document.getElementById("btn-impulse-offer");
+  const btnInstallPwa = document.getElementById("btn-install-pwa");
 
   const choiceEyebrow = document.getElementById("choice-eyebrow");
   const choiceTitle = document.getElementById("choice-title");
@@ -2006,6 +2007,30 @@
   btnMute.addEventListener("click", () => {
     audio.init();
     btnMute.classList.toggle("muted", audio.toggleMute());
+  });
+
+  // PWA Install Prompt (Android Chrome / Edge)
+  let deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    btnInstallPwa.classList.remove("hidden");
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    btnInstallPwa.classList.add("hidden");
+    showWhisper("App instalado na tela inicial!");
+  });
+
+  btnInstallPwa.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    if (outcome === "accepted") {
+      btnInstallPwa.classList.add("hidden");
+    }
+    deferredInstallPrompt = null;
   });
 
   window.addEventListener("resize", resize);
