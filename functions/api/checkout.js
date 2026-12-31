@@ -43,7 +43,11 @@ export async function onRequestPost({ request, env }) {
     }
 
     const reqUrl = new URL(request.url);
-    const origin = `${reqUrl.protocol}//${reqUrl.host}`;
+    const forwardedOrigin = request.headers.get("x-public-origin");
+    const origin =
+      forwardedOrigin && /^https:\/\/[a-z0-9.-]+$/i.test(forwardedOrigin)
+        ? forwardedOrigin
+        : `${reqUrl.protocol}//${reqUrl.host}`;
 
     const preference = {
       items: [
