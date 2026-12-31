@@ -1,6 +1,12 @@
 // Persistent economy, upgrades, skins, chapters, challenges & Mercado Pago production checkout
 (() => {
   const PROFILE_KEY = "ecos_do_vazio_profile_v3";
+  const PROD_API_ORIGIN = "https://ecos-do-vazio.qyxelbr-e54.workers.dev";
+  const API_BASE = /^(ecos-do-vazio\.qyxelbr-e54\.workers\.dev|ecos-do-vazio-64z\.pages\.dev|localhost|127\.0\.0\.1)$/i.test(
+    window.location.hostname
+  )
+    ? ""
+    : PROD_API_ORIGIN;
 
   const IMPULSE_PACKAGE = {
     id: "pack_impulse",
@@ -244,7 +250,7 @@
       });
     }
 
-    const res = await fetch("/api/checkout", {
+    const res = await fetch(`${API_BASE}/api/checkout`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ packageId: pkgId })
@@ -272,7 +278,7 @@
 
     if (paymentId) {
       try {
-        const res = await fetch(`/api/verify?payment_id=${encodeURIComponent(paymentId)}`);
+        const res = await fetch(`${API_BASE}/api/verify?payment_id=${encodeURIComponent(paymentId)}`);
         const data = await res.json();
         if (data.approved && data.packageId) {
           const result = grantPackage(data.packageId, data.paymentId);
@@ -308,7 +314,7 @@
   async function verifyPaymentById(paymentId) {
     const clean = String(paymentId || "").replace(/\D/g, "");
     if (clean.length < 4) throw new Error("Digite um número de pagamento válido do Mercado Pago.");
-    const res = await fetch(`/api/verify?payment_id=${encodeURIComponent(clean)}`);
+    const res = await fetch(`${API_BASE}/api/verify?payment_id=${encodeURIComponent(clean)}`);
     const data = await res.json().catch(() => ({}));
     if (data.approved && data.packageId) {
       const result = grantPackage(data.packageId, data.paymentId);
@@ -335,7 +341,7 @@
   }
 
   async function fetchLeaderboard() {
-    const res = await fetch("/api/leaderboard");
+    const res = await fetch(`${API_BASE}/api/leaderboard`);
     if (!res.ok) return { daily: [], allTime: [] };
     return res.json();
   }
@@ -343,7 +349,7 @@
   async function submitLeaderboard(score, depth) {
     if (score <= 0) return null;
     const name = (profile.playerName || "Viajante").trim();
-    const res = await fetch("/api/leaderboard", {
+    const res = await fetch(`${API_BASE}/api/leaderboard`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, score, depth, vip: profile.vip })
