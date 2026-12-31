@@ -1,10 +1,9 @@
 // Lightweight Ads & Conversion Tracking Bridge (Google Ads, Meta Pixel, TikTok Pixel)
 (() => {
-  // Preencha seus IDs reais quando criar as campanhas:
   const PIXELS = {
-    googleAdsId: "",  // Ex: "AW-123456789" ou "G-XXXXXXXXXX"
-    metaPixelId: "",  // Ex: "123456789012345"
-    tiktokPixelId: "" // Ex: "CXXXXXXXXXXXXXXXXX"
+    googleAdsId: "AW-18602819437",
+    metaPixelId: "1030546995997499", // Pixel Qyxel Leads
+    tiktokPixelId: ""
   };
 
   function injectScript(src) {

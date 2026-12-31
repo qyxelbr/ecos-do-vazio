@@ -1,4 +1,4 @@
-const CACHE_NAME = "ecos-do-vazio-v7";
+const CACHE_NAME = "ecos-do-vazio-v8";
 const ASSETS = [
   "./",
   "./index.html",
